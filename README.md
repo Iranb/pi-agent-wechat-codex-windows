@@ -1,5 +1,9 @@
 # Pi Agent + 微信 + Codex（Windows / macOS）
 
+[![CI](https://github.com/Iranb/pi-agent-wechat-codex-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/Iranb/pi-agent-wechat-codex-windows/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Iranb/pi-agent-wechat-codex-windows)](https://github.com/Iranb/pi-agent-wechat-codex-windows/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 这是一套本地部署方案：微信消息由 `pi-wechat-assistant` 交给 Pi，Pi 使用本地 OpenAI 兼容网关进行推理，并可通过 `codex_delegate` 插件调用当前电脑上已经登录的 Codex CLI 完成代码分析或文件修改。
 
 Windows 和 macOS 使用同一套 Pi 工作区、微信插件和 Codex 委托插件，但后台运行方式不同：
@@ -22,6 +26,7 @@ Windows 和 macOS 使用同一套 Pi 工作区、微信插件和 Codex 委托插
 - [修改现有配置](#修改现有配置)
 - [常见故障](#常见故障)
 - [安全边界](#安全边界)
+- [版本、校验和与许可证](#版本校验和与许可证)
 
 ## 系统结构
 
@@ -81,17 +86,16 @@ codex login
 
 Windows 请按照 [Codex CLI 官方文档](https://learn.chatgpt.com/docs/codex/cli)安装并登录。
 
-### 仓库分支
+### 获取稳定版本
 
-macOS 支持目前位于下面的开发分支：
+推荐从 [GitHub Releases](https://github.com/Iranb/pi-agent-wechat-codex-windows/releases/latest)
+下载最新的 `.zip` 或 `.tar.gz`，并按照同一 Release 中的 `SHA256SUMS.txt`
+验证文件完整性。也可以直接克隆 `main`：
 
 ```bash
 git clone https://github.com/Iranb/pi-agent-wechat-codex-windows.git
 cd pi-agent-wechat-codex-windows
-git switch agent/add-pi-wechat-codex-windows-stack
 ```
-
-对应 Draft PR：[#1](https://github.com/Iranb/pi-agent-wechat-codex-windows/pull/1)。PR 合并后不再需要执行 `git switch`。
 
 ## 网关、模型和代理配置
 
@@ -150,7 +154,6 @@ POST /v1/responses
 ```powershell
 git clone https://github.com/Iranb/pi-agent-wechat-codex-windows.git
 Set-Location .\pi-agent-wechat-codex-windows
-git switch agent/add-pi-wechat-codex-windows-stack
 
 codex login status
 Set-ExecutionPolicy -Scope Process Bypass
@@ -200,7 +203,6 @@ Set-ExecutionPolicy -Scope Process Bypass
 ```bash
 git clone https://github.com/Iranb/pi-agent-wechat-codex-windows.git
 cd pi-agent-wechat-codex-windows
-git switch agent/add-pi-wechat-codex-windows-stack
 
 chmod +x macos/*.sh macos/*.mjs
 codex login status
@@ -506,6 +508,15 @@ PI_BIN="$HOME/Library/Application Support/PiAgent/bin"
 - 不要把 macOS LaunchAgent 改成 root LaunchDaemon，除非另外设计安全的用户会话 Broker。
 
 更多安全说明见 [SECURITY.md](SECURITY.md)。
+
+## 版本、校验和与许可证
+
+- 发布历史记录在 [CHANGELOG.md](CHANGELOG.md)。
+- 每个 `vX.Y.Z` 标签会由 GitHub Actions 自动生成 `.zip`、`.tar.gz` 和
+  `SHA256SUMS.txt`，并附加到对应的 GitHub Release。
+- Windows 可以使用 `Get-FileHash <文件> -Algorithm SHA256` 验证下载文件。
+- macOS 可以使用 `shasum -a 256 <文件>` 验证下载文件。
+- 本项目采用 [MIT License](LICENSE)。
 
 ## 卸载
 
