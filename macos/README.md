@@ -15,8 +15,7 @@ Do not run the installer with `sudo`. Codex authentication, the login Keychain, 
 ## Install
 
 ```bash
-git clone --branch agent/add-pi-wechat-codex-windows-stack \
-  https://github.com/Iranb/pi-agent-wechat-codex-windows.git
+git clone https://github.com/Iranb/pi-agent-wechat-codex-windows.git
 cd pi-agent-wechat-codex-windows
 chmod +x macos/*.sh macos/configure.mjs
 ./macos/bootstrap.sh
