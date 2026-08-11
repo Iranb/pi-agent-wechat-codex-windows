@@ -1,0 +1,28 @@
+# Build output
+.build/
+*.exe
+*.dll
+*.pdb
+*.new
+
+# Runtime state and credentials
+data/
+logs/
+service/codex-home/
+**/auth.json
+**/secrets/
+**/sessions/
+**/wechat-assistant/
+*.dpapi
+
+# Dependencies and generated package state
+node_modules/
+workspace/.pi/npm/
+workspace/.pi/git/
+workspace/.pi/wechat-downloads/
+
+# Local files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
