@@ -1,8 +1,15 @@
-# Pi Agent + WeChat + Codex on Windows
+# Pi Agent + WeChat + Codex on Windows and macOS
 
-A Windows-native reference deployment that runs Pi as a background service, connects it to WeChat, and delegates coding work to the locally authenticated Codex CLI through a bounded plugin tool.
+A local deployment that runs Pi in the background, connects it to WeChat, and delegates coding work to the locally authenticated Codex CLI through a bounded plugin tool.
+
+- Windows uses a LocalSystem service plus a hidden user-session Codex broker.
+- macOS uses a per-user LaunchAgent and starts Codex directly in the same login session.
+
+See [macos/README.md](macos/README.md) for the macOS installer and test instructions.
 
 ## Architecture
+
+### Windows
 
 ```text
 WeChat
@@ -19,6 +26,19 @@ The tray broker exists because the Windows `unelevated` Codex sandbox requires a
 
 The broker sends prompts and receives JSONL as raw UTF-8 bytes. This avoids Windows/.NET legacy code pages corrupting Chinese prompts.
 
+### macOS
+
+```text
+WeChat
+  -> pi-wechat-assistant
+  -> Pi RPC process (per-user LaunchAgent)
+  -> codex_delegate plugin
+  -> Codex CLI (native macOS sandbox)
+  -> ~/Library/Application Support/PiAgent/workspace
+```
+
+Pi and Codex run as the same logged-in macOS user, so macOS does not need the Windows named-pipe broker. Gateway credentials are read from the login Keychain.
+
 ## Included components
 
 - Windows service host with restart recovery and JSON state files
@@ -30,8 +50,9 @@ The broker sends prompts and receives JSONL as raw UTF-8 bytes. This avoids Wind
 - DPAPI-protected gateway token storage
 - English and Chinese Pi-to-Codex self-tests
 - proxy defaults for `127.0.0.1:18082` (HTTP) and `127.0.0.1:18080` (SOCKS)
+- macOS LaunchAgent installer, Keychain integration, management commands, and UTF-8 Codex self-test
 
-## Prerequisites
+## Windows prerequisites
 
 - Windows 11 recommended
 - Administrator access
@@ -43,7 +64,7 @@ The broker sends prompts and receives JSONL as raw UTF-8 bytes. This avoids Wind
 
 No credential is stored in this repository.
 
-## Install
+## Windows install
 
 Clone the repository, open an elevated Windows PowerShell window, then run:
 
@@ -100,6 +121,7 @@ Example WeChat message:
 - The broker rejects working directories outside the configured workspace.
 - The named pipe ACL permits only the current user, Administrators, and LocalSystem.
 - Gateway tokens are encrypted with Windows DPAPI and ACL-protected.
+- On macOS, the gateway token is stored in the current user's login Keychain and Codex uses its normal per-user authentication state.
 - Codex auth, Pi sessions, WeChat state, logs, and generated files are excluded by `.gitignore`.
 
 Review [SECURITY.md](SECURITY.md) before adapting the deployment for multiple Windows users.

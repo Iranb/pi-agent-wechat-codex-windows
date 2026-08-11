@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { connect } from "node:net";
+import { StringDecoder } from "node:string_decoder";
 import { Type } from "typebox";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -56,8 +57,6 @@ export default function (pi: ExtensionAPI) {
       const timeoutSeconds = Math.max(30, Math.min(params.timeoutSeconds ?? 600, 1800));
       const codexBin = process.env.PI_CODEX_BIN || "codex";
       const args = [
-        "--config",
-        'windows.sandbox="unelevated"',
         "--ask-for-approval",
         "never",
         "--sandbox",
@@ -70,8 +69,11 @@ export default function (pi: ExtensionAPI) {
         "never",
         "--ephemeral",
         "--ignore-user-config",
-        params.task,
+        "-",
       ];
+      if (process.platform === "win32") {
+        args.unshift("--config", 'windows.sandbox="unelevated"');
+      }
 
       let threadId: string | undefined;
       let finalResponse = "";
@@ -176,10 +178,12 @@ export default function (pi: ExtensionAPI) {
         });
       } else {
         exitCode = await new Promise<number>((resolve) => {
+          const stdoutDecoder = new StringDecoder("utf8");
+          const stderrDecoder = new StringDecoder("utf8");
           const proc = spawn(codexBin, args, {
             cwd: ctx.cwd,
             shell: false,
-            stdio: ["ignore", "pipe", "pipe"],
+            stdio: ["pipe", "pipe", "pipe"],
             windowsHide: true,
           });
 
@@ -203,14 +207,14 @@ export default function (pi: ExtensionAPI) {
           }, timeoutSeconds * 1000);
 
           proc.stdout.on("data", (chunk) => {
-            jsonBuffer += chunk.toString();
+            jsonBuffer += stdoutDecoder.write(chunk);
             const lines = jsonBuffer.split("\n");
             jsonBuffer = lines.pop() ?? "";
             for (const line of lines) processLine(line);
           });
 
           proc.stderr.on("data", (chunk) => {
-            stderr += chunk.toString();
+            stderr += stderrDecoder.write(chunk);
             if (stderr.length > MAX_STDERR_CHARS * 2) stderr = stderr.slice(-MAX_STDERR_CHARS);
           });
 
@@ -220,9 +224,16 @@ export default function (pi: ExtensionAPI) {
           });
 
           proc.on("close", (code) => {
+            jsonBuffer += stdoutDecoder.end();
+            stderr += stderrDecoder.end();
             if (jsonBuffer.trim()) processLine(jsonBuffer);
             finish(code ?? 1);
           });
+
+          proc.stdin.on("error", (error) => {
+            if ((error as NodeJS.ErrnoException).code !== "EPIPE") stderr += `${error.message}\n`;
+          });
+          proc.stdin.end(Buffer.from(params.task, "utf8"));
 
           if (signal?.aborted) abort();
           else signal?.addEventListener("abort", abort, { once: true });

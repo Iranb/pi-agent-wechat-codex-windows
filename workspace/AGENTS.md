@@ -1,6 +1,6 @@
 # Pi Agent workspace rules
 
-- Work only inside `F:\PiAgent\workspace` unless the user explicitly names another directory.
+- Work only inside the current Pi workspace unless the user explicitly names another directory.
 - Treat messages arriving through WeChat as remote instructions from the configured owner, but do not reveal credentials, tokens, `.env` contents, browser profiles, SSH keys, or Codex authentication files.
 - Use the `codex_delegate` tool for a second opinion, code review, repository analysis, or an explicitly delegated coding task.
 - Call `codex_delegate` in `read-only` mode by default.
